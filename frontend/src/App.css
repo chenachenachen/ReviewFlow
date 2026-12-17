@@ -1,0 +1,299 @@
+
+.workspace-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background: #1e293b;
+  color: white;
+}
+
+.workspace-header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.workspace-header span {
+  font-size: 14px;
+}
+
+.workspace-body {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr) 320px;
+  gap: 16px;
+  padding: 16px;
+  min-height: calc(100vh - 60px);
+}
+
+.panel {
+  background: white;
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.panel h2 {
+  margin-top: 0;
+  font-size: 18px;
+}
+
+.requirement-item {
+  padding: 12px;
+  margin-bottom: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+
+.requirement-item p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.requirement-item small {
+  color: #64748b;
+}
+
+.document-content {
+  white-space: pre-wrap;
+  line-height: 1.8;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+  margin: 20px 0;
+}
+
+@media (max-width: 1000px) {
+  .workspace-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+.requirement-item {
+  cursor: pointer;
+}
+
+.requirement-item:hover {
+  background: #f8fafc;
+}
+
+.requirement-item.selected {
+  background: #eff6ff;
+  border-color: #2563eb;
+}
+
+.document-content p {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-left: 3px solid transparent;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.document-content .source-highlight {
+  background-color: #fef3c7;
+  border-left-color: #d97706;
+}
+
+.issue-card {
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+
+.issue-card textarea {
+  width: 100%;
+  min-height: 80px;
+  padding: 8px;
+  margin-bottom: 8px;
+  resize: vertical;
+}
+
+.issue-card button {
+  width: 100%;
+  padding: 8px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.issue-card button:disabled {
+  background: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.approval-check {
+  padding: 12px;
+  background: #f8fafc;
+  border-radius: 6px;
+}
+
+.eligible {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.blocked {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.review-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.review-actions button {
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+}
+
+.review-actions button:first-child {
+  background: #2563eb;
+  color: white;
+  border-color: #2563eb;
+}
+
+.review-actions button:disabled {
+  background: #f1f5f9;
+  color: #94a3b8;
+  border-color: #e2e8f0;
+  cursor: not-allowed;
+}
+
+.requirement-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.requirement-editor textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 10px;
+  resize: vertical;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+.requirement-editor button {
+  padding: 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: white;
+  cursor: pointer;
+}
+
+.requirement-editor button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.version-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.version-card {
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #f8fafc;
+}
+
+.version-card summary {
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.version-card p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.historical-issue {
+  padding: 8px 12px;
+  border-left: 2px solid #cbd5e1;
+  margin-top: 8px;
+}
+
+.effective-version {
+  padding: 12px;
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  border-radius: 6px;
+}
+
+.effective-version button {
+  width: 100%;
+  padding: 10px;
+  background: #15803d;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.effective-version button:disabled {
+  background: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.audit-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.audit-event {
+  padding: 12px;
+  border-left: 3px solid #94a3b8;
+  background: #f8fafc;
+  border-radius: 4px;
+}
+
+.audit-event summary {
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.audit-event p {
+  font-size: 13px;
+}
+
+.audit-details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.audit-field {
+  padding: 10px;
+  background: white;
+  border-radius: 4px;
+}
+
+.audit-label {
+  font-size: 12px;
+  color: #64748b;
+  text-transform: capitalize;
+}
+
+.audit-field p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
