@@ -1,48 +1,36 @@
-import type { 
-  RequirementVersion,
-} from "../types/requirement";
+import type { RequirementVersion } from "../types/requirement";
 
 interface EffectiveVersionProps {
+  latestId: string | undefined;
   effectiveVersion: RequirementVersion | undefined;
   canRelease: boolean;
   releaseVersion: () => void;
 }
 
 export default function EffectiveVersion({
+  latestId,
   effectiveVersion,
   canRelease,
   releaseVersion,
 }: EffectiveVersionProps) {
   return (
-    <>
-      <hr />
-
-        <h3>Effective Version</h3>
-
-        <div className="effective-version">
-          {effectiveVersion ? (
-            <>
-              <strong>
-                Version {effectiveVersion.versionNumber}
-              </strong>
-
-              <p>{effectiveVersion.content}</p>
-
-              <p className="eligible">
-                Currently effective
-              </p>
-            </>
-          ) : (
-            <p>No effective version yet.</p>
+    <div className="effective-version">
+      <h3>
+        {canRelease ? "Approved · ready to release" : "Effective version"}
+      </h3>
+      {effectiveVersion ? (
+        <>
+          <strong>Version {effectiveVersion.versionNumber}</strong>
+          {effectiveVersion.id !== latestId && (
+            <p>Currently live: {effectiveVersion.content}</p>
           )}
-
-          <button
-            disabled={!canRelease}
-            onClick={releaseVersion}
-          >
-            Release Latest Version
-          </button>
-        </div>
-    </>
+        </>
+      ) : (
+        <p>No version is live yet.</p>
+      )}
+      {canRelease && (
+        <button onClick={releaseVersion}>Release Latest Version</button>
+      )}
+    </div>
   );
 }

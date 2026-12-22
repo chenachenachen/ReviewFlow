@@ -81,11 +81,26 @@ function LoadedWorkspace({ initial }: { initial: Workspace }) {
     canRelease,
   } = useReviewWorkflow(initial);
 
+  const linked = sourceReferences.filter((ref) =>
+    selectedReferenceIds.includes(ref.id),
+  );
+  const latest = requirements.map((r) =>
+    requirementVersions.find((v) => v.id === r.latestVersionId),
+  );
+  const reviewed = latest.filter(
+    (v) => v?.reviewStatus === "approved" || v?.reviewStatus === "rejected",
+  ).length;
   return (
     <div className="workspace">
       <header className="workspace-header">
         <h1>ReviewFlow</h1>
-        <span>Requirements Review Workspace</span>
+        <span className="path">{sampleDocument.title}</span>
+        <div className="progress">
+          <span>
+            {reviewed} of {requirements.length} reviewed
+          </span>
+          <progress value={reviewed} max={requirements.length} />
+        </div>
       </header>
 
       {(busy || error || conflict) && (
@@ -107,67 +122,102 @@ function LoadedWorkspace({ initial }: { initial: Workspace }) {
           requirements={requirements}
           requirementVersions={requirementVersions}
           selectedId={selectedId}
+          issues={issues}
           onSelect={select}
         />
-        <DocumentViewer
-          title={sampleDocument.title}
-          sourceReferences={sourceReferences}
-          selectedReferenceIds={selectedReferenceIds}
-        />
-        <section className="panel">
-          <h2>Review Details</h2>
-          <h3>{selectedRequirement.id}</h3>
-
-          {savedDraft && (
-            <aside>
-              <h3>Previous draft · compare before editing</h3>
-              <textarea
-                aria-label="Previous draft"
-                value={savedDraft}
-                readOnly
+        <section key={selectedId} className="panel review">
+          <div className="review-content">
+            <section
+              className="summary"
+              aria-label="Requirement and source evidence"
+            >
+              <div className="primary">
+                {" "}
+                <div className="review-top">
+                  <span className="code">{selectedId}</span>{" "}
+                  <div className="meta">
+                    <span className={"status " + selectedVersion?.reviewStatus}>
+                      {selectedVersion?.reviewStatus.replaceAll("_", " ")}
+                    </span>
+                    Version {selectedVersion?.versionNumber} ·{" "}
+                    {selectedVersion?.category}
+                  </div>
+                </div>
+                {savedDraft && (
+                  <aside>
+                    <h3>Previous draft · compare before editing</h3>
+                    <textarea
+                      aria-label="Previous draft"
+                      value={savedDraft}
+                      readOnly
+                    />
+                    <button onClick={dismissDraft}>Dismiss draft</button>
+                  </aside>
+                )}
+                <RequirementEditor
+                  selectedVersion={selectedVersion}
+                  draft={draft}
+                  canSaveVersion={canSaveVersion}
+                  onEdit={startEditing}
+                  onDraftChange={updateDraft}
+                  onCancel={cancelEditing}
+                  onSave={saveNewVersion}
+                />
+              </div>
+              <DocumentViewer
+                document={sampleDocument}
+                linked={linked}
+                issues={selectedIssues}
               />
-              <button onClick={dismissDraft}>Dismiss draft</button>
-            </aside>
-          )}
-          <RequirementEditor
-            selectedVersion={selectedVersion}
-            draft={draft}
-            canSaveVersion={canSaveVersion}
-            onEdit={startEditing}
-            onDraftChange={updateDraft}
-            onCancel={cancelEditing}
-            onSave={saveNewVersion}
-          />
-          <IssuePanel
-            selectedIssues={selectedIssues}
-            resolutionDrafts={resolutionDrafts}
-            canResolveIssues={canResolveIssues}
-            onDraftChange={updateResolutionDraft}
-            onResolve={resolveIssue}
-          />
-          <ReviewActions
-            status={selectedVersion?.reviewStatus}
-            openIssueCount={openIssues.length}
-            canApprove={canApprove}
-            canReview={canReview}
-            canResume={canResume}
-            isEditing={isEditing}
-            onReview={changeReviewStatus}
-          />
+            </section>{" "}
+            <IssuePanel
+              selectedIssues={selectedIssues}
+              resolutionDrafts={resolutionDrafts}
+              canResolveIssues={canResolveIssues}
+              onDraftChange={updateResolutionDraft}
+              onResolve={resolveIssue}
+            />
+            {(effectiveVersion || canRelease) && (
+              <>
+                {" "}
+                <EffectiveVersion
+                  latestId={selectedVersion?.id}
+                  effectiveVersion={effectiveVersion}
+                  canRelease={canRelease}
+                  releaseVersion={releaseVersion}
+                />
+              </>
+            )}
+            {selectedVersion?.reviewStatus === "rejected" && !isEditing && (
+              <p className="closed">
+                Rejected · Edit the requirement to submit a new version.
+              </p>
+            )}
+            <ReviewActions
+              status={selectedVersion?.reviewStatus}
+              openIssueCount={openIssues.length}
+              canApprove={canApprove}
+              canReview={canReview}
+              canResume={canResume}
+              isEditing={isEditing}
+              onReview={changeReviewStatus}
+            />
+          </div>
+          <div className="records">
+            <details>
+              <summary>Audit history · {auditHistory.length}</summary>
+              <AuditHistory events={auditHistory} />
+            </details>
+            <details>
+              <summary>Version history · {versionHistory.length}</summary>
 
-          <EffectiveVersion
-            effectiveVersion={effectiveVersion}
-            canRelease={canRelease}
-            releaseVersion={releaseVersion}
-          />
-
-          <AuditHistory events={auditHistory} />
-
-          <VersionHistory
-            versionHistory={versionHistory}
-            selectedRequirement={selectedRequirement}
-            issues={issues}
-          />
+              <VersionHistory
+                versionHistory={versionHistory}
+                selectedRequirement={selectedRequirement}
+                issues={issues}
+              />
+            </details>
+          </div>
         </section>
       </main>
     </div>

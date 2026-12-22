@@ -25,6 +25,7 @@ export default function RequirementEditor({
         {draft !== undefined ? (
           <>
             <textarea
+              aria-label="Requirement text"
               value={draft}
               onChange={(event) => onDraftChange(event.target.value)}
             />
@@ -45,8 +46,6 @@ export default function RequirementEditor({
           </>
         )}
       </div>
-      <p>Status: {selectedVersion?.reviewStatus}</p>
-      <p>Version: {selectedVersion?.versionNumber}</p>
     </>
   );
 }

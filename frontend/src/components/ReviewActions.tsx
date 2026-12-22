@@ -19,50 +19,36 @@ export default function ReviewActions({
   isEditing,
   onReview,
 }: ReviewActionsProps) {
+  if (isEditing || !status || status === "approved" || status === "rejected")
+    return null;
   return (
-    <>
-      <hr />
-
-      <h3>Review Action</h3>
-
-      <div className="approval-check">
-        <p>Review status: {status}</p>
-
-        <p>Open issues: {openIssueCount}</p>
-
-        <p className={canApprove ? "eligible" : "blocked"}>
-          {canApprove ? "Ready for approval" : "Approval blocked"}
-        </p>
-      </div>
-
-      <div className="review-actions">
-        <button
-          disabled={!canApprove || isEditing}
-          onClick={() => onReview("approved")}
-        >
-          Approve
-        </button>
-
-        <button
-          disabled={!canReview || isEditing}
-          onClick={() => onReview("rejected")}
-        >
-          Reject
-        </button>
-
-        <button
-          disabled={!canReview || isEditing}
-          onClick={() => onReview("needs_clarification")}
-        >
-          Request Clarification
-        </button>
-
-        {canResume && (
-          <button disabled={isEditing} onClick={() => onReview("pending")}>
-            Resume Review
-          </button>
-        )}
-      </div>
-    </>
+    <div className="decision">
+      <h3>Review decision</h3>
+      {canResume ? (
+        <button onClick={() => onReview("pending")}>Resume Review</button>
+      ) : (
+        canReview && (
+          <>
+            {openIssueCount > 0 && (
+              <p>Resolve all open issues before approval.</p>
+            )}
+            <div className="review-actions">
+              <button
+                disabled={!canApprove}
+                onClick={() => onReview("approved")}
+              >
+                Approve
+              </button>
+              <button onClick={() => onReview("needs_clarification")}>
+                Request Clarification
+              </button>
+              <button className="reject" onClick={() => onReview("rejected")}>
+                Reject
+              </button>
+            </div>
+          </>
+        )
+      )}
+    </div>
   );
 }

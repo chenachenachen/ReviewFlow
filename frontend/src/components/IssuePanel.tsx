@@ -17,47 +17,61 @@ export default function IssuePanel({
 }: IssuePanelProps) {
   return (
     <>
-      <hr />
-
-      <h3>Issues ({selectedIssues.length})</h3>
-
-      {selectedIssues.length === 0 ? (
-        <p>No identified issues.</p>
-      ) : (
-        selectedIssues.map((issue) => (
-          <div className="issue-card" key={issue.id}>
-            <strong>{issue.type}</strong>
+      {selectedIssues.map((issue) => (
+        <div className={"issue-card " + issue.status} key={issue.id}>
+          <div className="finding">
+            <div className="row">
+              <strong>
+                {issue.type === "conflicting"
+                  ? "Conflicting statements"
+                  : "Ambiguous wording"}
+              </strong>
+              <span className={"status " + issue.status}>{issue.status}</span>
+            </div>
 
             <p>{issue.description}</p>
-
-            <p>Status: {issue.status}</p>
-
-            {issue.status === "open" ? (
-              <>
-                <textarea
-                  disabled={!canResolveIssues}
-                  placeholder="Enter resolution..."
-                  value={resolutionDrafts[issue.id] ?? ""}
-                  onChange={(event) =>
-                    onDraftChange(issue.id, event.target.value)
-                  }
-                />
-
-                <button
-                  disabled={
-                    !canResolveIssues || !resolutionDrafts[issue.id]?.trim()
-                  }
-                  onClick={() => onResolve(issue.id)}
-                >
-                  Resolve Issue
-                </button>
-              </>
-            ) : (
-              <p>Resolution: {issue.resolution}</p>
-            )}
           </div>
-        ))
-      )}
+          <div className="comparison">
+            {" "}
+            <div>
+              <h3>Resolution</h3>
+              {issue.status === "open" && !canResolveIssues ? (
+                <p>
+                  This review is closed. Edit the requirement to create a new
+                  version.
+                </p>
+              ) : issue.status === "open" ? (
+                <>
+                  <textarea
+                    aria-label="Resolution"
+                    disabled={!canResolveIssues}
+                    placeholder={
+                      issue.type === "ambiguous"
+                        ? "Specify a measurable condition and explain why…"
+                        : "Which source applies, and why?"
+                    }
+                    value={resolutionDrafts[issue.id] ?? ""}
+                    onChange={(event) =>
+                      onDraftChange(issue.id, event.target.value)
+                    }
+                  />
+
+                  <button
+                    disabled={
+                      !canResolveIssues || !resolutionDrafts[issue.id]?.trim()
+                    }
+                    onClick={() => onResolve(issue.id)}
+                  >
+                    Resolve Issue
+                  </button>
+                </>
+              ) : (
+                <p className="resolution">{issue.resolution}</p>
+              )}
+            </div>
+          </div>
+        </div>
+      ))}
     </>
   );
 }

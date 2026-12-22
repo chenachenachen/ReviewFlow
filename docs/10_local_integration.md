@@ -1,6 +1,17 @@
 # 10 — Local PostgreSQL integration
 
-Apply this overlay from the ReviewFlow root. Keep the existing package files, environment, migrations and seed. No new runtime dependencies. Restart both dev processes after applying.
+Install Node.js with npm and PostgreSQL with psql. From the repository root, install both packages and initialize a **new, empty** local database. Skip database creation, migrations and seeding if the demo is already initialized.
+
+```sh
+npm ci --prefix backend
+npm ci --prefix frontend
+createdb reviewflow_dev
+psql -X -v ON_ERROR_STOP=1 -d reviewflow_dev -f backend/database/migrations/001_initial.sql
+psql -X -v ON_ERROR_STOP=1 -d reviewflow_dev -f backend/database/migrations/002_mock_alignment.sql
+psql -X -v ON_ERROR_STOP=1 -d reviewflow_dev -f backend/database/seeds/001_seed.sql
+```
+
+By default the API uses the local /tmp socket and reviewflow_dev. For other connections set DATABASE_URL in backend/.env. Keep credentials out of Git. Start the two processes from the repository root in separate terminals.
 
 - Terminal 1: `cd backend && npm run build && npm run dev`
 - Terminal 2: `cd frontend && npm run build && npm run dev`
