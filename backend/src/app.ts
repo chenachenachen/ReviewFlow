@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import workspace from "./routes/workspace.js";
 import express, { type ErrorRequestHandler } from "express";
 import { pool } from "./db.js";
@@ -5,6 +6,25 @@ import requirements from "./routes/requirements.js";
 
 const app = express();
 app.disable("x-powered-by");
+if (process.env.NODE_ENV === "production") {
+  app.use(express.static(resolve(__dirname, "../../frontend/dist")));
+  // Bound aggregate demo traffic per process, without retaining IP addresses.
+  let minute = 0;
+  let requests = 0;
+  app.use("/api", (req, res, next) => {
+    if (req.path === "/health") return next();
+    const now = Math.floor(Date.now() / 60000);
+    if (minute !== now) {
+      minute = now;
+      requests = 0;
+    }
+    if (++requests > 300) {
+      res.status(429).json({ error: "Demo busy. Try again in a minute." });
+      return;
+    }
+    next();
+  });
+}
 app.use("/api", workspace);
 app.get("/api/health", async (_req, res, next) => {
   try {
