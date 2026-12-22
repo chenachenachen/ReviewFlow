@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { pool } from "../db.js";
+import { inWorkspace } from "../demo.js";
 
 const router = Router();
 const selectLatest = `
@@ -17,22 +17,20 @@ const selectLatest = `
     JOIN requirement_versions v ON v.id = r.latest_version_id
 `;
 
-router.get("/", async (_req, res, next) => {
-  try {
-    const result = await pool.query(selectLatest + " ORDER BY r.id");
-    res.json(result.rows);
-  } catch (error) { next(error); }
+router.get("/", async (req, res) => {
+  await inWorkspace(
+    req,
+    res,
+    async (db) => (await db.query(selectLatest + " ORDER BY r.id")).rows,
+  );
 });
-
-router.get("/:id", async (req, res, next) => {
-  try {
-    const result = await pool.query(selectLatest + " WHERE r.id = $1", [req.params.id]);
-    if (!result.rows.length) {
-      res.status(404).json({error: "Requirement not found"});
-      return;
-    }
-    res.json(result.rows[0]);
-  } catch (error) { next(error); }
+router.get("/:id", async (req, res) => {
+  await inWorkspace(
+    req,
+    res,
+    async (db) =>
+      (await db.query(selectLatest + " WHERE r.id=$1", [req.params.id]))
+        .rows[0],
+  );
 });
-
 export default router;
