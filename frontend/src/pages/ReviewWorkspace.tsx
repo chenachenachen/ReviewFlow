@@ -10,36 +10,84 @@ import ReviewActions from "../components/ReviewActions";
 import EffectiveVersion from "../components/EffectiveVersion";
 import VersionHistory from "../components/VersionHistory";
 
+import {
+  sampleDocument,
+  requirements,
+  requirementVersions,
+  sourceReferences,
+  issues,
+  reviewEvents,
+} from "../mocks/mockData";
+
+
+const preview: Workspace = {
+  sampleDocument,
+  requirements: requirements.map((r) => ({ ...r, revision: "0" })),
+  requirementVersions,
+  sourceReferences,
+  issues,
+  reviewEvents,
+};
+
 export default function ReviewWorkspace() {
   const [data, setData] = useState<Workspace>();
-  const [error, setError] = useState("");
+  const [selection, setSelection] = useState("REQ-005");
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    loadWorkspace(controller.signal)
-      .then((result) => {
+    const timers: number[] = [];
+    const deadline = Date.now() + 95000;
+    async function connect() {
+      try {
+        const result = await loadWorkspace(
+          AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
+        );
         if (!controller.signal.aborted) setData(result);
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e.message);
-      });
-    return () => controller.abort();
-  }, []);
-  if (!data)
-    return (
-      <main className="panel">
-        {error ? (
-          <div role="alert">
-            {error} <button onClick={() => location.reload()}>Retry</button>
-          </div>
-        ) : (
-          <p>Loading workspace…</p>
-        )}
-      </main>
-    );
-  return <LoadedWorkspace initial={data} />;
+      } catch {
+        if (controller.signal.aborted) return;
+        if (Date.now() + 7000 < deadline)
+          timers.push(window.setTimeout(connect, 7000));
+        else setFailed(true);
+      }
+    }
+    void connect();
+    return () => {
+      controller.abort();
+      timers.forEach((t) => clearTimeout(t));
+    };
+  }, [attempt]);
+  return (
+    <LoadedWorkspace
+      key={data ? "live" : "preview"}
+      initial={data ?? preview}
+      readOnly={!data}
+      selection={selection}
+      remember={setSelection}
+      failed={failed}
+      retry={() => {
+        setFailed(false);
+        setAttempt((n) => n + 1);
+      }}
+    />
+  );
 }
 
-function LoadedWorkspace({ initial }: { initial: Workspace }) {
+function LoadedWorkspace({
+  initial,
+  readOnly,
+  selection,
+  remember,
+  failed,
+  retry,
+}: {
+  initial: Workspace;
+  readOnly: boolean;
+  selection: string;
+  remember: (id: string) => void;
+  failed: boolean;
+  retry: () => void;
+}) {
   const {
     busy,
     error,
@@ -79,7 +127,7 @@ function LoadedWorkspace({ initial }: { initial: Workspace }) {
     canResume,
     canApprove,
     canRelease,
-  } = useReviewWorkflow(initial);
+  } = useReviewWorkflow(initial, selection);
 
   const linked = sourceReferences.filter((ref) =>
     selectedReferenceIds.includes(ref.id),
@@ -103,6 +151,21 @@ function LoadedWorkspace({ initial }: { initial: Workspace }) {
         </div>
       </header>
 
+      {readOnly && (
+        <div className="preview-notice" role="status">
+          <strong>Read-only preview</strong>
+          <span>
+            Compare requirements with their sources and spot conflicts.
+          </span>
+          {failed ? (
+            <button onClick={retry}>Connection failed · Retry</button>
+          ) : (
+            <span>
+              Connecting to the live demo… This can take about a minute.
+            </span>
+          )}
+        </div>
+      )}
       {(busy || error || conflict) && (
         <div
           className="panel"
@@ -123,7 +186,10 @@ function LoadedWorkspace({ initial }: { initial: Workspace }) {
           requirementVersions={requirementVersions}
           selectedId={selectedId}
           issues={issues}
-          onSelect={select}
+          onSelect={(id) => {
+            select(id);
+            remember(id);
+          }}
         />
         <section key={selectedId} className="panel review">
           <div className="review-content">
@@ -154,15 +220,21 @@ function LoadedWorkspace({ initial }: { initial: Workspace }) {
                     <button onClick={dismissDraft}>Dismiss draft</button>
                   </aside>
                 )}
-                <RequirementEditor
-                  selectedVersion={selectedVersion}
-                  draft={draft}
-                  canSaveVersion={canSaveVersion}
-                  onEdit={startEditing}
-                  onDraftChange={updateDraft}
-                  onCancel={cancelEditing}
-                  onSave={saveNewVersion}
-                />
+                {readOnly ? (
+                  <div className="requirement-editor">
+                    <p>{selectedVersion?.content}</p>
+                  </div>
+                ) : (
+                  <RequirementEditor
+                    selectedVersion={selectedVersion}
+                    draft={draft}
+                    canSaveVersion={canSaveVersion}
+                    onEdit={startEditing}
+                    onDraftChange={updateDraft}
+                    onCancel={cancelEditing}
+                    onSave={saveNewVersion}
+                  />
+                )}
               </div>
               <DocumentViewer
                 document={sampleDocument}
@@ -170,38 +242,52 @@ function LoadedWorkspace({ initial }: { initial: Workspace }) {
                 issues={selectedIssues}
               />
             </section>{" "}
-            <IssuePanel
-              selectedIssues={selectedIssues}
-              resolutionDrafts={resolutionDrafts}
-              canResolveIssues={canResolveIssues}
-              onDraftChange={updateResolutionDraft}
-              onResolve={resolveIssue}
-            />
-            {(effectiveVersion || canRelease) && (
+            {readOnly ? (
+              <div className="preview-help">
+                {selectedIssues.map((i) => (
+                  <p key={i.id}>{i.description}</p>
+                ))}
+                <p>
+                  Once connected, you can resolve issues, approve requirements
+                  and release versions.
+                </p>
+              </div>
+            ) : (
               <>
-                {" "}
-                <EffectiveVersion
-                  latestId={selectedVersion?.id}
-                  effectiveVersion={effectiveVersion}
-                  canRelease={canRelease}
-                  releaseVersion={releaseVersion}
+                <IssuePanel
+                  selectedIssues={selectedIssues}
+                  resolutionDrafts={resolutionDrafts}
+                  canResolveIssues={canResolveIssues}
+                  onDraftChange={updateResolutionDraft}
+                  onResolve={resolveIssue}
+                />
+                {(effectiveVersion || canRelease) && (
+                  <>
+                    {" "}
+                    <EffectiveVersion
+                      latestId={selectedVersion?.id}
+                      effectiveVersion={effectiveVersion}
+                      canRelease={canRelease}
+                      releaseVersion={releaseVersion}
+                    />
+                  </>
+                )}
+                {selectedVersion?.reviewStatus === "rejected" && !isEditing && (
+                  <p className="closed">
+                    Rejected · Edit the requirement to submit a new version.
+                  </p>
+                )}
+                <ReviewActions
+                  status={selectedVersion?.reviewStatus}
+                  openIssueCount={openIssues.length}
+                  canApprove={canApprove}
+                  canReview={canReview}
+                  canResume={canResume}
+                  isEditing={isEditing}
+                  onReview={changeReviewStatus}
                 />
               </>
             )}
-            {selectedVersion?.reviewStatus === "rejected" && !isEditing && (
-              <p className="closed">
-                Rejected · Edit the requirement to submit a new version.
-              </p>
-            )}
-            <ReviewActions
-              status={selectedVersion?.reviewStatus}
-              openIssueCount={openIssues.length}
-              canApprove={canApprove}
-              canReview={canReview}
-              canResume={canResume}
-              isEditing={isEditing}
-              onReview={changeReviewStatus}
-            />
           </div>
           <div className="records">
             <details>

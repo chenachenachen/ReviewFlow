@@ -10,7 +10,7 @@ import {
 import type { ReviewStatus } from "../types/requirement";
 import { permissions } from "../domain/workflow";
 
-export function useReviewWorkflow(initial: Workspace) {
+export function useReviewWorkflow(initial: Workspace, initialId?: string) {
   const [workflow, setWorkflow] = useState(initial);
   const { sampleDocument, sourceReferences } = workflow;
   const [busy, setBusy] = useState(false);
@@ -19,7 +19,10 @@ export function useReviewWorkflow(initial: Workspace) {
   const [conflict, setConflict] = useState(false);
   const [savedDrafts, setSavedDrafts] = useState<Record<string, string>>({});
   const { requirements, requirementVersions, issues, reviewEvents } = workflow;
-  const [selectedId, setSelectedId] = useState(requirements[0].id);
+  const [selectedId, setSelectedId] = useState(
+    () =>
+      requirements.find((r) => r.id === initialId)?.id ?? requirements[0].id,
+  );
 
   const [resolutionDrafts, setResolutionDrafts] = useState<
     Record<string, string>
